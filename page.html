@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Palmier Pro – Web UI (no login)</title>
+  <style>
+    body {font-family: system-ui, sans-serif; margin:2rem; background:#fafafa;}
+    pre {background:#eee; padding:1rem; border-radius:4px;}
+    button {margin:.2rem .4rem; padding:.4rem .8rem;}
+  </style>
+</head>
+<body>
+  <h1>Palmier Pro – Web control panel</h1>
+  <p>All actions are sent directly to the running Palmier Pro app on this machine (or on the LAN). <em>No account or login required.</em></p>
+
+  <section>
+    <h3>Play / pause timeline</h3>
+    <button id="playPause">Play / Pause</button>
+    <pre id="log"></pre>
+  </section>
+
+  <section>
+    <h3>Seek to timestamp</h3>
+    <input  id="seekMs"  type="number" placeholder="ms" value="0">
+    <button id="seekBtn">Seek</button>
+  </section>
+
+  <script>
+    const PROXY = 'http://localhost:3000/mcp';   // change if your proxy runs elsewhere
+
+    async function callMcp(method, params = {}) {
+      const body = JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params });
+      const resp = await fetch(`${PROXY}${method === 'playPause' ? '' : '/' + method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body
+      });
+      const data = await resp.json();
+      return data;
+    }
+
+    // ---- Play / Pause ----
+    document.getElementById('playPause').onclick = async () => {
+      const res = await callMcp('playPause');   // method name as Palmier Pro expects
+      document.getElementById('log').textContent += `\n▶️ ${JSON.stringify(res)}`;
+    };
+
+    // ---- Seek ----
+    document.getElementById('seekBtn').onclick = async () => {
+      const ms = document.getElementById('seekMs').valueAsNumber;
+      if (!ms) return alert('Enter a ms value');
+      const res = await callMcp('seek', { ms });
+      document.getElementById('log').textContent += `\n⏩ Seek ${ms}ms → ${JSON.stringify(res)}`;
+    };
+  </script>
+</body>
+</html>
